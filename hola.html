@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AulaDemo" />
+  <meta name="theme-color" content="#0c0e0b" />
+  <title>AulaDemo — Simulación</title>
+  <style>
+    :root {
+      --bg: #0c0e0b;
+      --card: #1a1c18;
+      --card-2: #242722;
+      --olive: #a3bd6d;
+      --olive-line: #9ab366;
+      --green: #1ea852;
+      --grade-box: #1d4d2c;
+      --green-pin: #166b36;
+      --amber: #ebd16c;
+      --cyan: #48b8dc;
+      --red: #d84343;
+      --text: #f3f5f1;
+      --muted: #a6aba2;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif;
+      min-height: 100dvh;
+      padding-bottom: 108px;
+    }
+    .app { max-width: 460px; margin: 0 auto; padding: 16px 16px 24px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+    h2 { font-size: 20px; font-weight: 700; margin: 22px 0 12px; }
+    .pill-bar { width: 44px; height: 6px; border-radius: 999px; background: var(--green); margin: 10px auto 18px; }
+    .card { background: var(--card); border-radius: 20px; padding: 16px; border: 1px solid var(--border); }
+    .stack > * + * { margin-top: 10px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .muted { color: var(--muted); }
+    .badge-num { color: #ef5350; font-weight: 700; }
+    .tag-olive { display: inline-block; background: var(--olive); color: #141710; font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: 14px; margin-top: 6px; }
+    .events-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .event-card { background: var(--amber); color: #161712; border-radius: 20px; padding: 16px 14px; min-height: 186px; }
+    .event-card .date { font-size: 16px; line-height: 1.25; margin-bottom: 10px; }
+    .event-card .title { font-size: 19px; font-weight: 800; line-height: 1.15; margin-bottom: 8px; }
+    .event-card .sub { font-size: 16px; line-height: 1.25; }
+    .matricula { background: var(--olive); color: #12150e; border-radius: 20px; padding: 14px; display: flex; gap: 14px; align-items: center; cursor: pointer; }
+    .avatar { width: 66px; height: 82px; border-radius: 12px; background: linear-gradient(135deg, #52687a, #24303a); display: grid; place-items: center; font-weight: 800; color: #fff; flex-shrink: 0; font-size: 21px; }
+    .matricula-name { font-size: 20px; font-weight: 800; line-height: 1.15; }
+    .matricula-meta { font-size: 16px; margin-top: 3px; }
+    .chip-pending { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; background: #6b6e67; color: #fff; padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .btn-outline-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .btn-outline { background: transparent; color: var(--text); border: 1.5px solid #4a4f46; border-radius: 999px; padding: 12px 16px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+    /* Desplegables Notificaciones / Acciones */
+    .accordion-box { background: var(--card-2); border-radius: 16px; padding: 14px; margin-top: 10px; display: none; }
+    .accordion-box.open { display: block; }
+    .notif-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    .notif-item + .notif-item { margin-top: 10px; }
+    .link-ul { color: var(--text); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; cursor: pointer; background: none; border: 0; padding: 0; font-size: 15px; }
+
+    /* Iconos de línea fina */
+    .ico { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .ico-lg { width: 26px; height: 26px; }
+    .ico-olive { color: var(--olive-line); }
+    .ico-green { color: var(--green); }
+
+    /* Sub-header */
+    .subhdr { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .back-btn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: transparent; color: var(--text); cursor: pointer; display: grid; place-items: center; }
+    .subhdr-titles { flex: 1; text-align: center; margin-right: 38px; }
+    .subhdr-title { font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .subhdr-sub { font-size: 15px; color: var(--muted); }
+
+    /* Segmented */
+    .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); padding: 4px; border-radius: 999px; margin: 12px 0 16px; }
+    .seg button { border: 0; background: transparent; color: var(--text); padding: 12px; border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .seg button.active { background: #e8ece5; color: #121410; }
+
+    /* Faltas */
+    .faltas-summary { display: flex; align-items: center; gap: 18px; }
+    .ring { width: 132px; height: 132px; border-radius: 50%; border: 6px solid var(--cyan); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ring small { color: var(--muted); font-size: 14px; font-weight: 600; }
+    .ring strong { font-size: 44px; line-height: 1.05; margin-top: 2px; }
+    .faltas-legend > div { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 16px; }
+    .filter-pill { background: #e8ece5; color: #121410; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .faltas-scroll { max-height: 490px; overflow-y: auto; padding-right: 2px; }
+    .falta-item { display: flex; gap: 12px; align-items: stretch; background: var(--card); border-radius: 18px; padding: 10px; border: 1px solid var(--border); }
+    .falta-date { width: 68px; background: var(--olive); color: #141710; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 6px; font-weight: 700; line-height: 1.15; flex-shrink: 0; }
+    .falta-date strong { font-size: 22px; margin: 3px 0; }
+    .pill-red { display: inline-block; background: var(--red); color: #fff; font-size: 14px; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-top: 6px; }
+
+    /* Calificaciones */
+    .eval-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; scrollbar-width: none; }
+    .eval-tabs::-webkit-scrollbar { display: none; }
+    .eval-tab { border: 0; background: var(--card); color: var(--text); padding: 12px 18px; border-radius: 999px; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .eval-tab.active { background: #e8ece5; color: #121410; }
+    .empty-box { text-align: center; padding: 54px 16px; }
+    .empty-art { width: 170px; height: 170px; margin: 0 auto 18px; border-radius: 50%; background: rgba(167, 147, 214, 0.22); display: grid; place-items: center; }
+    .grade-card { position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px 18px 18px 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .grade-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--bar, var(--olive)); }
+    .grade-subj { font-size: 18px; font-weight: 600; line-height: 1.25; }
+    .grade-box { min-width: 54px; height: 44px; padding: 0 12px; border-radius: 10px; background: var(--grade-box); color: #f3f5f1; font-size: 20px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+
+    /* Horario */
+    .day-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: none; }
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tab { border: 0; background: transparent; color: var(--text); padding: 10px 18px; border-radius: 999px; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .day-tab.active { background: #e8ece5; color: #121410; }
+    .slot-card { display: flex; gap: 12px; align-items: stretch; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 10px; }
+    .slot-time { width: 70px; border-radius: 14px; color: #151712; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; line-height: 1.25; flex-shrink: 0; }
+    .slot-title { font-size: 18px; font-weight: 700; line-height: 1.2; }
+    .slot-sub { font-size: 15px; color: var(--muted); margin-top: 4px; }
+
+    /* Alumnado */
+    .quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 6px; }
+    .quick-btn { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 15px 8px; color: var(--text); font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .menu-item { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; width: 100%; color: var(--text); text-align: left; }
+    .menu-left { display: flex; align-items: center; gap: 14px; }
+    .menu-title { font-size: 18px; font-weight: 600; }
+    .alert-red { display: inline-block; margin-top: 8px; background: var(--red); color: #fff; font-weight: 700; font-size: 13px; padding: 5px 13px; border-radius: 999px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Agenda & Mensajes */
+    .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 6px; margin: 14px 0 18px; }
+    .day-num { width: 40px; height: 40px; line-height: 40px; margin: 6px auto 0; border-radius: 50%; font-weight: 700; }
+    .day-num.active { background: var(--green); color: #fff; }
+    .cal-banner { background: var(--amber); color: #161712; border-radius: 20px; padding: 16px; display: flex; align-items: center; gap: 14px; }
+    .msg-pinned { background: var(--green-pin); border-radius: 20px; padding: 16px; }
+    .dot-green { width: 12px; height: 12px; border-radius: 50%; background: var(--green); display: inline-block; flex-shrink: 0; }
+    .fab { position: fixed; right: 20px; bottom: 104px; width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--green); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,0.45); cursor: pointer; z-index: 20; display: grid; place-items: center; }
+
+    /* Barra inferior */
+    .nav-wrap { position: fixed; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; padding: 0 14px; z-index: 30; }
+    nav { width: 100%; max-width: 432px; background: rgba(39, 42, 37, 0.94); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .nav-btn { background: transparent; border: 0; color: #d7dbd4; padding: 7px 4px; border-radius: 999px; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .nav-btn.active { background: rgba(163, 189, 109, 0.22); color: #fff; }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute;visibility:hidden">
+    <defs>
+      <g id="i-home"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></g>
+      <g id="i-users"><circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 19a5 5 0 0 1 5-4"/></g>
+      <g id="i-cal"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></g>
+      <g id="i-msg"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></g>
+      <g id="i-msg-plus"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M12 9v6M9 12h6"/></g>
+      <g id="i-cal-x"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m10 13 4 4M14 13l-4 4"/></g>
+      <g id="i-tutor"><path d="M4 19h16M6 19v-5h12v5M8 14V9h8v5"/><circle cx="12" cy="5.5" r="2"/></g>
+      <g id="i-clock-cal"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="12" cy="15" r="2.2"/></g>
+      <g id="i-key"><circle cx="8" cy="15" r="3.5"/><path d="m11 12 9-9M17 6l2 2M15 8l2 2"/></g>
+      <g id="i-faltas"><rect x="4" y="4" width="14" height="16" rx="2"/><path d="M8 8h6M8 12h4"/><path d="m15 17 5-5 2 2-5 5z"/></g>
+      <g id="i-check-list"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 10 1.5 1.5L12 9M8 15h4"/></g>
+      <g id="i-grades"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></g>
+      <g id="i-search"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5"/></g>
+      <g id="i-warn"><path d="M12 4 3 19h18z"/><path d="M12 10v4M12 17h.01"/></g>
+      <g id="i-sign"><path d="M4 20h16M14 5l4 4L8 19H4v-4z"/></g>
+      <g id="i-tray"><path d="M4 13h4l2 3h4l2-3h4v6H4z"/><path d="M4 13 6 5h12l2 8"/></g>
+      <g id="i-doc"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></g>
+      <g id="i-id"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="12" r="2"/><path d="M13 10h5M13 14h4"/></g>
+      <g id="i-cap"><path d="m3 9 9-4 9 4-9 4z"/><path d="M7 11v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/></g>
+      <g id="i-school"><path d="M3 20h18M5 20V10l7-5 7 5v10M10 20v-5h4v5"/></g>
+      <g id="i-phone"><path d="M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5L16 12.5l4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2.5-2z"/></g>
+      <g id="i-mail"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></g>
+      <g id="i-bell"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></g>
+      <g id="i-pin"><path d="m15 4 5 5-2 2-1-1-4 4 1 3-2 2-3-4-4 4-1-1 4-4-4-3 2-2 3 1 4-4-1-1z"/></g>
+      <g id="i-filter"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></g>
+      <g id="i-chev-l"><path d="m15 18-6-6 6-6"/></g>
+      <g id="i-chev-r"><path d="m9 18 6-6-6-6"/></g>
+      <g id="i-chev-d"><path d="m6 9 6 6 6-6"/></g>
+      <g id="i-chev-u"><path d="m18 15-6-6-6 6"/></g>
+      <g id="i-plus"><path d="M12 5v14M5 12h14"/></g>
+      <g id="i-party"><path d="M4 20 9 7l7 7z"/><path d="M13 6c2-2 5-2 7 0M17 10c2-1 4 0 4 2"/></g>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <!-- INICIO -->
+    <section id="screen-inicio" class="screen active">
+      <h1>Buenos días, Miguel Ángel</h1>
+      <div class="pill-bar"></div>
+
+      <h2>Notificaciones</h2>
+      <div class="card stack">
+        <div>
+          <div class="row" onclick="toggleAccordion('acc-msgs', 'chev-msgs')" style="cursor:pointer">
+            <span class="row" style="gap:10px"><svg class="ico ico-olive"><use href="#i-msg"/></svg><span>Tienes <span class="badge-num">3</span> mensajes sin leer</span></span>
+            <svg id="chev-msgs" class="ico muted"><use href="#i-chev-d"/></svg>
+          </div>
+          <div id="acc-msgs" class="accordion-box">
+            <div class="notif-item">
+              <div class="row"><strong style="font-size:17px">Equipo Directivo</strong><button class="link-ul" onclick="switchTab('mensajes')">Ver detalle</button></div>
+              <div class="row" style="align-items:flex-start;margin-top:6px">
+                <div class="muted">Felices Fiestas y próspero Año Nuevo</div>
+                <div class="muted" style="text-align:right;font-size:14px">22/12/2026<br>11:27</div>
+              </div>
+              <div class="tag-olive">Miguel Ángel (1m Finanzas)</div>
+            </div>
+            <div class="notif-item">
+              <div class="row"><strong style="font-size:17px">Norro Gañán, Enrique Emil…</strong><button class="link-ul" onclick="switchTab('mensajes')">Ver detalle</button></div>
+              <div class="row" style="align-items:flex-start;margin-top:6px">
+                <div class="muted">Consejo Escolar - alumnado seleccionado</div>
+                <div class="muted" style="text-align:right;font-size:14px">23/11/2026<br>13:30</div>
+              </div>
+              <div class="tag-olive">Miguel Ángel (1m Finanzas)</div>
+            </div>
+            <div class="notif-item">
+              <div class="row"><strong style="font-size:17px">Norro Gañán, Enrique Emil…</strong><button class="link-ul" onclick="switchTab('mensajes')">Ver detalle</button></div>
+              <div class="row" style="align-items:flex-start;margin-top:6px">
+                <div class="muted">Elecciones al Consejo Escolar del alumnado</div>
+                <div class="muted" style="text-align:right;font-size:14px">16/11/2026<br>20:48</div>
+              </div>
+              <div class="tag-olive">Miguel Ángel (1m Finanzas)</div>
+            </div>
+            <div style="text-align:center;margin-top:14px">
+              <button class="link-ul" onclick="switchTab('mensajes')">Ver todos los mensajes</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:10px">
+          <div class="row" onclick="toggleAccordion('acc-pending', 'chev-pending')" style="cursor:pointer">
+            <span class="row" style="gap:10px"><svg class="ico ico-olive"><use href="#i-check-list"/></svg><span>Hay <span class="badge-num">10</span> acciones pendientes</span></span>
+            <svg id="chev-pending" class="ico muted"><use href="#i-chev-d"/></svg>
+          </div>
+          <div id="acc-pending" class="accordion-box">
+            <div class="notif-item">
+              <div class="row"><strong style="font-size:17px">Falta de asistencia</strong><button class="link-ul" onclick="openScreen('faltas')">Ver detalle</button></div>
+              <div class="row" style="justify-content:flex-start;gap:10px;margin-top:8px"><svg class="ico ico-olive"><use href="#i-cap"/></svg><span class="muted">Proceso integral de la actividad comercial</span></div>
+              <div class="row" style="justify-content:flex-start;gap:10px;margin-top:6px"><svg class="ico ico-olive"><use href="#i-cal"/></svg><span class="muted">Miércoles, 16 de diciembre | 09:00h - 10:00h</span></div>
+              <div class="tag-olive">(1m Finanzas)</div>
+            </div>
+            <div class="notif-item">
+              <div class="row"><strong style="font-size:17px">Falta de asistencia</strong><button class="link-ul" onclick="openScreen('faltas')">Ver detalle</button></div>
+              <div class="row" style="justify-content:flex-start;gap:10px;margin-top:8px"><svg class="ico ico-olive"><use href="#i-cap"/></svg><span class="muted">Proceso integral de la actividad comercial</span></div>
+              <div class="row" style="justify-content:flex-start;gap:10px;margin-top:6px"><svg class="ico ico-olive"><use href="#i-cal"/></svg><span class="muted">Miércoles, 16 de diciembre | 08:00h - 09:00h</span></div>
+              <div class="tag-olive">(1m Finanzas)</div>
+            </div>
+            <div class="notif-item">
+              <div class="row"><strong style="font-size:17px">Falta de asistencia</strong><button class="link-ul" onclick="openScreen('faltas')">Ver detalle</button></div>
+              <div class="row" style="justify-content:flex-start;gap:10px;margin-top:8px"><svg class="ico ico-olive"><use href="#i-cap"/></svg><span class="muted">Proceso integral de la actividad comercial</span></div>
+              <div class="row" style="justify-content:flex-start;gap:10px;margin-top:6px"><svg class="ico ico-olive"><use href="#i-cal"/></svg><span class="muted">Miércoles, 16 de diciembre | 10:00h - 11:00h</span></div>
+              <div class="tag-olive">(1m Finanzas)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Próximos eventos</h2>
+      <div class="events-grid">
+        <div class="event-card">
+          <div class="date">Miércoles, 23 de diciembre</div>
+          <div class="title">Festivo Escolar</div>
+          <div class="sub">Vacaciones de Navidad - provincial</div>
+        </div>
+        <div class="event-card">
+          <div class="date">Jueves, 24 de diciembre</div>
+          <div class="title">Festivo Escolar</div>
+          <div class="sub">Vacaciones de Navidad</div>
+        </div>
+      </div>
+
+      <h2>Matrículas</h2>
+      <div class="matricula" onclick="openScreen('calificaciones')">
+        <div class="avatar">MA</div>
+        <div>
+          <div class="matricula-name">Miguel Ángel Trujillo Martínez</div>
+          <div class="matricula-meta">1m Finanzas</div>
+          <div class="matricula-meta">I.E.S. - Politécnico Jesús Marín</div>
+          <div class="chip-pending"><svg class="ico" style="width:16px;height:16px"><use href="#i-check-list"/></svg><span>10 acciones pendientes</span></div>
+        </div>
+      </div>
+
+      <h2>Centros</h2>
+      <div class="card">
+        <div class="row">
+          <div class="row" style="gap:12px;align-items:flex-start">
+            <svg class="ico ico-lg ico-olive" style="margin-top:2px"><use href="#i-school"/></svg>
+            <div>
+              <div style="font-size:19px;font-weight:700">I.E.S. - Politécnico Jesús Marín</div>
+              <div class="tag-olive">Miguel Ángel</div>
+            </div>
+          </div>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </div>
+        <div class="btn-outline-row">
+          <button class="btn-outline" onclick="toast('Simulación: Llamar al centro')"><svg class="ico"><use href="#i-phone"/></svg><span>Llamar</span></button>
+          <button class="btn-outline" onclick="switchTab('mensajes')"><svg class="ico ico-green"><use href="#i-mail"/></svg><span>Contactar</span></button>
+        </div>
+      </div>
+
+      <h2>Tablón de novedades</h2>
+      <div class="stack">
+        <div class="card">
+          <div style="color:#48c774;font-weight:700;margin-bottom:8px">Viernes, 11 de diciembre</div>
+          <div style="font-size:19px;font-weight:700">Curso oficial de informática gratuito</div>
+          <div class="tag-olive" style="background:#383b35;color:#fff">I.E.S. Politécnico Jesús Marín</div>
+        </div>
+        <div class="card">
+          <div style="color:#48c774;font-weight:700;margin-bottom:8px">Miércoles, 2 de diciembre</div>
+          <div style="font-size:19px;font-weight:700">Reunión viaje de estudios 4º ESO</div>
+          <div class="tag-olive" style="background:#383b35;color:#fff">I.E.S. Politécnico Jesús Marín</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALUMNADO -->
+    <section id="screen-alumnado" class="screen">
+      <h1>Estás viendo a…</h1>
+      <div class="matricula" style="margin-top:14px">
+        <div class="avatar">MA</div>
+        <div>
+          <div class="matricula-name">Miguel Ángel</div>
+          <div class="matricula-meta">1m Finanzas</div>
+          <div class="matricula-meta">I.E.S. - Politécnico Jesús Marín</div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="quick-btn" onclick="switchTab('mensajes')"><svg class="ico ico-lg ico-olive"><use href="#i-msg-plus"/></svg><span>Nuevo mensaje</span></button>
+        <button class="quick-btn" onclick="openScreen('faltas')"><svg class="ico ico-lg ico-olive"><use href="#i-cal-x"/></svg><span>Comunicar falta</span></button>
+        <button class="quick-btn" onclick="toast('Tutoría solicitada (simulación)')"><svg class="ico ico-lg ico-olive"><use href="#i-tutor"/></svg><span>Pedir tutoría</span></button>
+      </div>
+
+      <h2>Aula</h2>
+      <div class="stack">
+        <button class="menu-item" onclick="openScreen('horario')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-clock-cal"/></svg><span class="menu-title">Horario</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <div style="background:#a793d6;color:#14121d;border-radius:16px;padding:16px;font-weight:700">
+          11:30<br><span style="font-size:20px">Gestión de la documentación jurídica</span>
+        </div>
+        <button class="menu-item" onclick="toast('Claves de acceso (simulación)')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-key"/></svg><span class="menu-title">Claves de acceso</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+      </div>
+
+      <h2>Seguimiento</h2>
+      <div class="stack">
+        <button class="menu-item" onclick="openScreen('faltas')">
+          <div>
+            <div class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-faltas"/></svg><span class="menu-title">Faltas asistencia</span></div>
+            <div class="alert-red">23 faltas recientes por justificar</div>
+          </div>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="openScreen('calificaciones')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-check-list"/></svg><span class="menu-title">Actividades evaluables</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="openScreen('calificaciones')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-grades"/></svg><span class="menu-title">Calificaciones</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="openEmptyScreen('Observaciones', 'Aún no se ha compartido ninguna observación', '#i-search')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-search"/></svg><span class="menu-title">Observaciones</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="openEmptyScreen('Conductas contrarias', '¡Genial! No se han registrado conductas contrarias', '#i-party')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-warn"/></svg><span class="menu-title">Conductas contrarias</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="openEmptyScreen('Autorizaciones / Firmas', 'Aquí aparecerán las autorizaciones y firmas solicitadas por parte del centro y el profesorado.', '#i-sign')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-sign"/></svg><span class="menu-title">Autorizaciones y firmas</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="openEmptyScreen('Bandeja de firmas', 'No hay documentos pendientes de firma.', '#i-tray')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-tray"/></svg><span class="menu-title">Bandeja de firmas</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+      </div>
+
+      <h2>Información escolar</h2>
+      <div class="stack">
+        <button class="menu-item" onclick="toast('Tutoría y equipo docente')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-doc"/></svg><span class="menu-title">Tutoría y equipo docente</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="toast('Ficha personal')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-id"/></svg><span class="menu-title">Ficha personal</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="menu-item" onclick="toast('Trayectoria escolar')">
+          <span class="menu-left"><svg class="ico ico-lg ico-olive"><use href="#i-cap"/></svg><span class="menu-title">Trayectoria escolar</span></span>
+          <svg class="ico muted"><use href="#i-chev-r"/></svg>
+        </button>
+        <div class="grid-2">
+          <button class="menu-item" onclick="toast('Secretaría virtual')"><span>Gestiones</span><svg class="ico muted"><use href="#i-chev-r"/></svg></button>
+          <button class="menu-item" onclick="toast('Contacto del centro')"><span>Centro</span><svg class="ico muted"><use href="#i-chev-r"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HORARIO -->
+    <section id="screen-horario" class="screen">
+      <div class="subhdr">
+        <button class="back-btn" onclick="switchTab('alumnado')"><svg class="ico ico-lg"><use href="#i-chev-l"/></svg></button>
+        <div class="subhdr-titles">
+          <div class="subhdr-title">Horario</div>
+          <div class="subhdr-sub">Miguel Ángel Trujillo Martínez</div>
+        </div>
+      </div>
+      <div class="day-tabs" id="day-tabs">
+        <button class="day-tab active" onclick="setDay(this, 'Lunes')">Lunes</button>
+        <button class="day-tab" onclick="setDay(this, 'Martes')">Martes</button>
+        <button class="day-tab" onclick="setDay(this, 'Miércoles')">Miércoles</button>
+        <button class="day-tab" onclick="setDay(this, 'Jueves')">Jueves</button>
+        <button class="day-tab" onclick="setDay(this, 'Viernes')">Viernes</button>
+      </div>
+      <div id="horario-list" class="stack"></div>
+    </section>
+
+    <!-- VACÍA GENÉRICA -->
+    <section id="screen-vacia" class="screen">
+      <div class="subhdr">
+        <button class="back-btn" onclick="switchTab('alumnado')"><svg class="ico ico-lg"><use href="#i-chev-l"/></svg></button>
+        <div class="subhdr-titles">
+          <div id="vacia-title" class="subhdr-title">Seguimiento</div>
+          <div class="subhdr-sub">Miguel Ángel Trujillo Martínez</div>
+        </div>
+      </div>
+      <div class="empty-box">
+        <div class="empty-art" style="background:rgba(30,168,82,0.18)">
+          <svg id="vacia-ico" class="ico ico-green" style="width:68px;height:68px"><use href="#i-search"/></svg>
+        </div>
+        <div id="vacia-text" style="font-size:19px;font-weight:700;max-width:290px;margin:0 auto;line-height:1.35"></div>
+      </div>
+    </section>
+
+    <!-- FALTAS ASISTENCIA -->
+    <section id="screen-faltas" class="screen">
+      <div class="subhdr">
+        <button class="back-btn" onclick="switchTab('alumnado')"><svg class="ico ico-lg"><use href="#i-chev-l"/></svg></button>
+        <div class="subhdr-titles">
+          <div class="subhdr-title">Faltas asistencia</div>
+          <div class="subhdr-sub">Miguel Ángel Trujillo Martínez</div>
+        </div>
+      </div>
+
+      <div class="seg">
+        <button id="f-tab-aus" class="active" onclick="setFaltasTab('aus')">Ausencias y retrasos</button>
+        <button id="f-tab-com" onclick="setFaltasTab('com')">Comunicaciones</button>
+      </div>
+
+      <div id="faltas-aus-content">
+        <div class="card faltas-summary">
+          <div class="ring">
+            <small>Nº total</small>
+            <strong>23</strong>
+          </div>
+          <div class="faltas-legend">
+            <div><span style="color:#d84343;font-weight:800">×</span><span><strong>23</strong> Sin justificar</span></div>
+            <div><span style="color:#e5a93c;font-weight:800">◔</span><span><strong>0</strong> Pendiente de validación</span></div>
+            <div><span style="color:#2eb866;font-weight:800">✓</span><span><strong>0</strong> Justificadas</span></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin:18px 0 12px">
+          <span class="muted" style="font-size:16px">Mostrando 23 de 23</span>
+          <button class="filter-pill" onclick="toast('Filtro (simulación)')"><span>Filtro</span><svg class="ico" style="width:18px;height:18px"><use href="#i-filter"/></svg></button>
+        </div>
+
+        <div id="faltas-list" class="stack faltas-scroll"></div>
+      </div>
+
+      <div id="faltas-com-content" class="card" style="display:none">
+        <div style="font-weight:700;margin-bottom:6px">Comunicaciones de asistencia</div>
+        <div class="muted">No hay comunicaciones nuevas registradas en esta simulación.</div>
+      </div>
+    </section>
+
+    <!-- CALIFICACIONES -->
+    <section id="screen-calificaciones" class="screen">
+      <div class="subhdr">
+        <button class="back-btn" onclick="switchTab('alumnado')"><svg class="ico ico-lg"><use href="#i-chev-l"/></svg></button>
+        <div class="subhdr-titles">
+          <div class="subhdr-title">Calificaciones</div>
+          <div class="subhdr-sub">Miguel Ángel Trujillo Martínez</div>
+        </div>
+      </div>
+
+      <div class="eval-tabs" id="eval-tabs">
+        <button class="eval-tab" onclick="setEval(this, 'empty')">Evaluación inicial</button>
+        <button class="eval-tab active" onclick="setEval(this, 'grades')">1ª Evaluación</button>
+        <button class="eval-tab" onclick="setEval(this, 'grades')">2ª Evaluación</button>
+        <button class="eval-tab" onclick="setEval(this, 'grades')">Final</button>
+      </div>
+
+      <div id="cal-empty" class="empty-box" style="display:none">
+        <div class="empty-art">
+          <svg width="96" height="96" viewBox="0 0 100 100">
+            <rect x="24" y="14" width="44" height="58" rx="6" fill="#fff"/>
+            <line x1="32" y1="28" x2="58" y2="28" stroke="#d5d3de" stroke-width="5" stroke-linecap="round"/>
+            <line x1="32" y1="40" x2="54" y2="40" stroke="#d5d3de" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="48" cy="68" r="16" fill="#7c5fb8"/>
+            <circle cx="48" cy="68" r="6" fill="#d9d1ea"/>
+            <circle cx="72" cy="56" r="11" fill="#7c5fb8"/>
+            <circle cx="72" cy="56" r="4" fill="#d9d1ea"/>
+          </svg>
+        </div>
+        <div style="font-size:20px;font-weight:700">No se han obtenido datos</div>
+      </div>
+
+      <div id="cal-grades" class="stack"></div>
+    </section>
+
+    <!-- AGENDA -->
+    <section id="screen-agenda" class="screen">
+      <h1 style="text-align:center">Agenda</h1>
+      <div class="row" style="margin-top:16px">
+        <div class="card row" style="padding:10px 18px;border-radius:999px;font-weight:700;gap:8px"><span>Diciembre</span><svg class="ico" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></div>
+        <div class="row" style="gap:8px;font-weight:700;font-size:18px"><span>Hoy</span><svg class="ico ico-olive"><use href="#i-cal"/></svg></div>
+      </div>
+      <div class="week-strip">
+        <div><div class="muted">lun</div><div class="day-num">21</div></div>
+        <div><div class="muted">mar</div><div class="day-num active">22</div></div>
+        <div><div class="muted">mié</div><div class="day-num">23</div></div>
+        <div><div class="muted">jue</div><div class="day-num">24</div></div>
+        <div><div class="muted">vie</div><div class="day-num">25</div></div>
+        <div><div class="muted">sáb</div><div class="day-num">26</div></div>
+        <div><div class="muted">dom</div><div class="day-num">27</div></div>
+      </div>
+      <div class="stack">
+        <div>
+          <div style="color:#48c774;font-weight:700;margin-bottom:8px">Miércoles, 23 de diciembre</div>
+          <div class="cal-banner"><svg class="ico ico-lg" style="color:#161712"><use href="#i-party"/></svg><div><div style="font-weight:800;font-size:18px">Festivo Escolar</div><div>Vacaciones de Navidad - provincial</div></div></div>
+        </div>
+        <div>
+          <div style="color:#48c774;font-weight:700;margin-bottom:8px">Jueves, 24 de diciembre</div>
+          <div class="cal-banner"><svg class="ico ico-lg" style="color:#161712"><use href="#i-party"/></svg><div><div style="font-weight:800;font-size:18px">Festivo Escolar</div><div>Vacaciones de Navidad</div></div></div>
+        </div>
+        <div>
+          <div style="color:#48c774;font-weight:700;margin-bottom:8px">Viernes, 25 de diciembre</div>
+          <div class="cal-banner"><svg class="ico ico-lg" style="color:#161712"><use href="#i-party"/></svg><div><div style="font-weight:800;font-size:18px">Festivo Escolar</div><div>Día de Navidad</div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENSAJES -->
+    <section id="screen-mensajes" class="screen">
+      <div class="row" style="margin-bottom:6px">
+        <span style="width:28px"></span>
+        <h1 style="text-align:center;flex:1">Mensajes</h1>
+        <svg class="ico ico-lg" onclick="toast('Notificaciones')" style="cursor:pointer"><use href="#i-bell"/></svg>
+      </div>
+      <div class="seg">
+        <button id="tab-recibidos" class="active" onclick="setMsgTab('recibidos')">Recibidos</button>
+        <button id="tab-enviados" onclick="setMsgTab('enviados')">Enviados</button>
+      </div>
+      <div id="msg-list" class="stack"></div>
+      <button class="fab" onclick="toast('Envío desactivado en simulación')"><svg class="ico ico-lg"><use href="#i-plus"/></svg></button>
+    </section>
+  </div>
+
+  <div id="toast" style="position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#232620;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;display:none;z-index:60;border:1px solid rgba(255,255,255,0.14)"></div>
+
+  <!-- BARRA INFERIOR -->
+  <div class="nav-wrap">
+    <nav>
+      <button class="nav-btn active" data-tab="inicio" onclick="switchTab('inicio')"><svg class="ico"><use href="#i-home"/></svg><span>Inicio</span></button>
+      <button class="nav-btn" data-tab="alumnado" onclick="switchTab('alumnado')"><svg class="ico"><use href="#i-users"/></svg><span>Alumnado</span></button>
+      <button class="nav-btn" data-tab="agenda" onclick="switchTab('agenda')"><svg class="ico"><use href="#i-cal"/></svg><span>Agenda</span></button>
+      <button class="nav-btn" data-tab="mensajes" onclick="switchTab('mensajes')"><svg class="ico"><use href="#i-msg"/></svg><span>Mensajes</span></button>
+    </nav>
+  </div>
+
+  <script>
+    const scheduleData = {
+      'Lunes': [
+        { start: '08:00', end: '09:00', subj: 'Proceso integral de la actividad comercial', prof: 'Aula 10 · Mañana', color: '#a3bd6d' },
+        { start: '17:00', end: '18:00', subj: 'Gestión financiera', prof: 'Polo Polo, Alberto · Aula 10', color: '#8ad48a' },
+        { start: '18:00', end: '19:00', subj: 'Gestión financiera', prof: 'Polo Polo, Alberto · Aula 10', color: '#8ad48a' },
+        { start: '19:10', end: '20:10', subj: 'Simulación empresarial', prof: 'Profe 590101 · Aula 10', color: '#b8b068' },
+        { start: '20:10', end: '21:10', subj: 'Simulación empresarial', prof: 'Profe 590101 · Aula 10', color: '#b8b068' },
+        { start: '21:10', end: '22:00', subj: 'Proyecto intramodular de administración y finanzas', prof: 'Profe 590101 · Aula 10', color: '#6ca4a8' }
+      ],
+      'Martes': [
+        { start: '16:00', end: '17:00', subj: 'Contabilidad y fiscalidad (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#58c27a' },
+        { start: '17:00', end: '18:00', subj: 'Contabilidad y fiscalidad (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#58c27a' },
+        { start: '18:00', end: '19:00', subj: 'Proyecto intramodular de administración y finanzas', prof: 'Profe 590101 · Aula 10', color: '#6ca4a8' },
+        { start: '19:10', end: '20:10', subj: 'Simulación empresarial', prof: 'Profe 590101 · Aula 10', color: '#b8b068' }
+      ],
+      'Miércoles': [
+        { start: '18:00', end: '19:00', subj: 'Simulación empresarial', prof: 'Profe 590101 · Aula 10', color: '#b8b068' },
+        { start: '19:10', end: '20:10', subj: 'Simulación empresarial', prof: 'Profe 590101 · Aula 10', color: '#b8b068' },
+        { start: '20:10', end: '21:10', subj: 'Gestión financiera', prof: 'Polo Polo, Alberto · Aula 10', color: '#8ad48a' },
+        { start: '21:10', end: '22:00', subj: 'Contabilidad y fiscalidad (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#58c27a' }
+      ],
+      'Jueves': [
+        { start: '18:00', end: '19:00', subj: 'Gestión financiera', prof: 'Polo Polo, Alberto · Aula 10', color: '#8ad48a' },
+        { start: '19:10', end: '20:10', subj: 'Gestión financiera', prof: 'Polo Polo, Alberto · Aula 10', color: '#8ad48a' },
+        { start: '21:10', end: '22:00', subj: 'Gestión de recursos humanos (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#8b93d4' }
+      ],
+      'Viernes': [
+        { start: '16:00', end: '17:00', subj: 'Contabilidad y fiscalidad (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#58c27a' },
+        { start: '17:00', end: '18:00', subj: 'Contabilidad y fiscalidad (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#58c27a' },
+        { start: '20:10', end: '21:10', subj: 'Gestión de recursos humanos (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#8b93d4' },
+        { start: '21:10', end: '22:00', subj: 'Gestión de recursos humanos (2° G.D.C.F)', prof: 'Mora Martín, Jorge · Aula 10', color: '#8b93d4' }
+      ]
+    };
+
+    const faltasRows = [
+      { day: 'Mié', num: '16', mon: 'Dic', time: '8:00 - 9:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '16', mon: 'Dic', time: '9:00 - 10:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '16', mon: 'Dic', time: '10:00 - 11:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '09', mon: 'Dic', time: '8:00 - 9:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '09', mon: 'Dic', time: '12:30 - 13:30', subj: 'Gestión logística y comercial' },
+      { day: 'Vie', num: '04', mon: 'Dic', time: '8:00 - 9:00', subj: 'Gestión logística y comercial' },
+      { day: 'Mar', num: '01', mon: 'Dic', time: '11:30 - 12:30', subj: 'Gestión de recursos humanos' },
+      { day: 'Mar', num: '24', mon: 'Nov', time: '8:00 - 9:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Jue', num: '19', mon: 'Nov', time: '13:30 - 14:30', subj: 'Gestión logística y comercial' },
+      { day: 'Lun', num: '16', mon: 'Nov', time: '9:00 - 10:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '11', mon: 'Nov', time: '10:00 - 11:00', subj: 'Gestión de recursos humanos' },
+      { day: 'Vie', num: '06', mon: 'Nov', time: '8:00 - 9:00', subj: 'Gestión logística y comercial' },
+      { day: 'Mié', num: '21', mon: 'Oct', time: '12:30 - 13:30', subj: 'Gestión logística y comercial' },
+      { day: 'Lun', num: '19', mon: 'Oct', time: '8:00 - 9:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Lun', num: '19', mon: 'Oct', time: '9:00 - 10:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Lun', num: '19', mon: 'Oct', time: '10:00 - 11:00', subj: 'Gestión de recursos humanos' },
+      { day: 'Mié', num: '14', mon: 'Oct', time: '8:00 - 9:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '14', mon: 'Oct', time: '9:00 - 10:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '14', mon: 'Oct', time: '10:00 - 11:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Mié', num: '14', mon: 'Oct', time: '11:30 - 12:30', subj: 'Gestión de recursos humanos' },
+      { day: 'Lun', num: '05', mon: 'Oct', time: '8:00 - 9:00', subj: 'Proceso integral de la actividad comercial' },
+      { day: 'Vie', num: '02', mon: 'Oct', time: '8:00 - 9:00', subj: 'Gestión logística y comercial' },
+      { day: 'Lun', num: '28', mon: 'Sep', time: '8:00 - 9:00', subj: 'Proceso integral de la actividad comercial' }
+    ];
+
+    const gradesData = [
+      { subj: 'Gestión financiera (2° G.D.C.F)', grade: '5', bar: '#4a8594' },
+      { subj: 'Gestión de recursos humanos (2° G.D.C.F)', grade: '6', bar: '#9e4c64' },
+      { subj: 'Proceso integral de la actividad comercial', grade: '6', bar: '#7a8f41' },
+      { subj: 'Contabilidad y fiscalidad (2° G.D.C.F)', grade: '5', bar: '#4e8a7d' },
+      { subj: 'Simulación empresarial (2° G.D.C.F)', grade: '7', bar: '#967252' },
+      { subj: 'Proyecto intramodular de administración y finanzas (2° G.D.C.F)', grade: '7', bar: '#6e5a9e' }
+    ];
+
+    const msgData = {
+      recibidos: [
+        { pinned: true, title: 'Identificador Andaluz Educativo (iAN…', body: 'Para realizar telemáticamente los procedimientos relacionados con el centro…', sender: 'Administrador PASEN' },
+        { title: 'Felices Fiestas y próspero Año Nu…', body: 'El Equipo Directo del IES Politécnico Jesús Marín les desea Felices Fiestas…', sender: 'Equipo Directivo', time: '11:27', unread: true },
+        { title: 'Consejo Escolar - alumnado selecc…', body: 'Estimado alumnado: Os informamos de que las compañeras…', sender: 'Norro Gañán, Enrique Emilio (Dirección)', time: '23 nov', unread: true },
+        { title: 'Elecciones al Consejo Escolar del a…', body: 'El próximo miércoles 18 de noviembre se celebran las elecciones…', sender: 'Norro Gañán, Enrique Emilio (Dirección)', time: '16 nov', unread: true }
+      ],
+      enviados: [
+        { title: 'Re: Faltas de asistencia', body: 'Buenas si, el lunes sin falta estoy en clase…', sender: 'Palomo Pérez, Silvia', time: '4 nov' },
+        { title: 'Re: Re: Re: Re: ampliación de la mat…', body: 'Hola buenas, si he estado faltando por temas familiares…', sender: 'Gómez De los Ríos, Irene', time: '26 oct' },
+        { title: 'ampliación de la matrícula', body: 'Buenas tardes. Soy Miguel Ángel Trujillo Martínez…', sender: 'Gómez De los Ríos, Irene', time: '5 oct' }
+      ]
+    };
+
+    function openScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchTab(tab) {
+      openScreen(tab);
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    }
+
+    function openEmptyScreen(title, text, iconHref) {
+      document.getElementById('vacia-title').textContent = title;
+      document.getElementById('vacia-text').textContent = text;
+      document.getElementById('vacia-ico').querySelector('use').setAttribute('href', iconHref);
+      openScreen('vacia');
+    }
+
+    function setDay(btn, day) {
+      document.querySelectorAll('.day-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('horario-list').innerHTML = (scheduleData[day] || []).map(s =>
+        `<div class="slot-card">
+          <div class="slot-time" style="background:${s.color}"><span>${s.start}</span><span>${s.end}</span></div>
+          <div style="padding:4px 6px">
+            <div class="slot-title">${s.subj}</div>
+            <div class="slot-sub">${s.prof}</div>
+          </div>
+        </div>`
+      ).join('');
+    }
+
+    function toggleAccordion(boxId, chevId) {
+      const box = document.getElementById(boxId);
+      const chev = document.getElementById(chevId);
+      const open = box.classList.toggle('open');
+      chev.querySelector('use').setAttribute('href', open ? '#i-chev-u' : '#i-chev-d');
+    }
+
+    function setFaltasTab(t) {
+      document.getElementById('f-tab-aus').classList.toggle('active', t === 'aus');
+      document.getElementById('f-tab-com').classList.toggle('active', t === 'com');
+      document.getElementById('faltas-aus-content').style.display = t === 'aus' ? 'block' : 'none';
+      document.getElementById('faltas-com-content').style.display = t === 'com' ? 'block' : 'none';
+    }
+
+    function setEval(btn, mode) {
+      document.querySelectorAll('.eval-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('cal-empty').style.display = mode === 'empty' ? 'block' : 'none';
+      document.getElementById('cal-grades').style.display = mode === 'grades' ? 'block' : 'none';
+    }
+
+    function setMsgTab(type) {
+      document.getElementById('tab-recibidos').classList.toggle('active', type === 'recibidos');
+      document.getElementById('tab-enviados').classList.toggle('active', type === 'enviados');
+      document.getElementById('msg-list').innerHTML = msgData[type].map(m => m.pinned
+        ? `<div class="msg-pinned"><div class="row" style="justify-content:flex-start;gap:8px;font-weight:700;font-size:18px"><svg class="ico"><use href="#i-pin"/></svg><span>${m.title}</span></div><div style="margin:6px 0">${m.body}</div><div style="font-weight:700">${m.sender}</div></div>`
+        : `<div class="card" onclick="toast('${m.sender}')" style="cursor:pointer">
+            <div class="row"><strong style="color:#48c774;font-size:17px">${m.title}</strong><span class="muted" style="font-size:13px">${m.time}</span></div>
+            <div class="muted" style="margin:6px 0">${m.body}</div>
+            <div class="row"><span style="font-weight:600">${m.sender}</span>${m.unread ? '<span class="dot-green"></span>' : ''}</div>
+            <div class="tag-olive">Trujillo Martínez, Miguel Ángel</div>
+          </div>`
+      ).join('');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 1800);
+    }
+
+    document.getElementById('faltas-list').innerHTML = faltasRows.map(r =>
+      `<div class="falta-item">
+        <div class="falta-date"><span>${r.day}</span><strong>${r.num}</strong><span>${r.mon}</span></div>
+        <div style="padding:4px 6px">
+          <div style="font-weight:700;font-size:17px">${r.time}</div>
+          <div class="muted" style="font-size:15px;margin-top:2px">${r.subj}</div>
+          <div class="pill-red">Injustificada</div>
+        </div>
+      </div>`
+    ).join('');
+
+    document.getElementById('cal-grades').innerHTML = gradesData.map(g =>
+      `<div class="grade-card" style="--bar:${g.bar}">
+        <div class="grade-subj">${g.subj}</div>
+        <div class="grade-box">${g.grade}</div>
+      </div>`
+    ).join('');
+
+    setDay(document.querySelector('.day-tab'), 'Lunes');
+    setMsgTab('recibidos');
+  </script>
+</body>
+</html>
